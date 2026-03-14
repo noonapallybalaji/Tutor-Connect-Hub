@@ -1,8 +1,8 @@
-# Workspace
+# TutorConnect - Tutoring Marketplace Platform
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+A full-stack tutoring marketplace platform connecting parents with verified tutors. Built as a pnpm workspace monorepo using TypeScript with React frontend and Express backend.
 
 ## Stack
 
@@ -10,87 +10,97 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
-- **API framework**: Express 5
+- **Frontend**: React + Vite (artifacts/tutorconnect)
+- **API framework**: Express 5 (artifacts/api-server)
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Auth**: JWT (jsonwebtoken), SHA-256 password hashing
+- **Build**: esbuild (CJS bundle for server), Vite (frontend)
+
+## User Roles
+
+- **Admin**: admin@tutorconnect.com / admin123
+- **Parent**: priya@example.com / parent123
+- **Tutor**: arjun@example.com / tutor123
+
+## Features
+
+- Smart tutor search with filters (subject, location, class level, experience, budget, teaching mode)
+- Tutor recommendation engine with match badges (Best Match, Top Rated, Nearby, Highly Experienced)
+- Three-role system: Admin, Tutor, Parent
+- Tutor profiles with demo videos, ratings, and reviews
+- Request/booking flow with status tracking (pending/accepted/rejected/completed)
+- Chat system (activated after request is accepted)
+- Tutor verification workflow (admin can approve/reject)
+- Admin dashboard with analytics
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── artifacts/
+│   ├── api-server/         # Express API server
+│   │   └── src/
+│   │       ├── lib/auth.ts            # JWT auth + middleware
+│   │       └── routes/
+│   │           ├── auth.ts            # Login/register
+│   │           ├── tutors.ts          # Tutor profiles + search
+│   │           ├── subjects.ts        # Subjects management
+│   │           ├── recommendations.ts # Recommendation engine
+│   │           ├── requests.ts        # Tutor requests
+│   │           ├── reviews.ts         # Reviews and ratings
+│   │           ├── messages.ts        # Chat system
+│   │           └── admin.ts           # Admin operations
+│   └── tutorconnect/       # React + Vite frontend
+│       └── src/
+│           ├── pages/
+│           │   ├── home.tsx           # Landing page
+│           │   ├── search.tsx         # Tutor search
+│           │   ├── profile.tsx        # Tutor profile
+│           │   ├── auth/              # Login/Register
+│           │   └── dashboard/         # Parent/Tutor/Admin dashboards
+│           └── components/
+│               ├── layout/            # Navbar, Footer
+│               └── tutor-card.tsx     # Reusable tutor card
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+│   └── db/
+│       └── src/schema/
+│           ├── users.ts               # Users table
+│           ├── tutors.ts              # Tutor profiles table
+│           ├── subjects.ts            # Subjects table
+│           ├── requests.ts            # Tutor requests table
+│           ├── reviews.ts             # Reviews table
+│           ├── messages.ts            # Conversations + messages tables
+│           └── saved_tutors.ts        # Saved tutors table
+└── scripts/
+    └── src/seed.ts         # Database seed script
 ```
 
-## TypeScript & Composite Projects
+## Key Commands
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+- `pnpm --filter @workspace/api-server run dev` - start API server
+- `pnpm --filter @workspace/tutorconnect run dev` - start frontend
+- `pnpm --filter @workspace/db run push` - push schema to database
+- `pnpm --filter @workspace/scripts run seed` - seed the database
+- `pnpm --filter @workspace/api-spec run codegen` - regenerate API client + Zod schemas
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+## API Endpoints
 
-## Root Scripts
+All routes prefixed with `/api`:
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+- `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+- `GET /subjects`
+- `GET /tutors` (search with filters), `GET/POST/PUT /tutors/profile`, `GET /tutors/:id`
+- `GET /recommendations`
+- `GET/POST /requests`, `PUT /requests/:id/status`
+- `GET/POST /reviews`
+- `GET /messages/:conversationId`, `POST /messages`, `GET /conversations`
+- `GET /admin/stats`, `GET /admin/tutors`, `PUT /admin/tutors/:id/verify`, `GET /admin/users`, `GET /admin/reviews`
 
-## Packages
+## Auth
 
-### `artifacts/api-server` (`@workspace/api-server`)
-
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
-
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
-
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+JWT token stored in `localStorage` as `authToken`. Sent as `Authorization: Bearer <token>` header.

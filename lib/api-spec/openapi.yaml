@@ -1,22 +1,39 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: TutorConnect API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User management
+  - name: tutors
+    description: Tutor profile operations
+  - name: subjects
+    description: Subject operations
+  - name: requests
+    description: Tutor request operations
+  - name: reviews
+    description: Review and rating operations
+  - name: messages
+    description: Chat/messaging operations
+  - name: admin
+    description: Admin operations
+  - name: recommendations
+    description: Tutor recommendation operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +41,570 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /subjects:
+    get:
+      operationId: getSubjects
+      tags: [subjects]
+      summary: Get all subjects
+      responses:
+        "200":
+          description: List of subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+    post:
+      operationId: createSubject
+      tags: [subjects]
+      summary: Create a subject (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubjectRequest"
+      responses:
+        "201":
+          description: Subject created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+
+  /tutors:
+    get:
+      operationId: getTutors
+      tags: [tutors]
+      summary: Search tutors with filters
+      parameters:
+        - name: subject
+          in: query
+          schema:
+            type: string
+        - name: location
+          in: query
+          schema:
+            type: string
+        - name: classLevel
+          in: query
+          schema:
+            type: string
+        - name: minExperience
+          in: query
+          schema:
+            type: number
+        - name: maxBudget
+          in: query
+          schema:
+            type: number
+        - name: minRating
+          in: query
+          schema:
+            type: number
+        - name: teachingMode
+          in: query
+          schema:
+            type: string
+            enum: [online, home, both]
+        - name: page
+          in: query
+          schema:
+            type: number
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 12
+      responses:
+        "200":
+          description: List of tutors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorListResponse"
+
+  /tutors/profile:
+    get:
+      operationId: getMyTutorProfile
+      tags: [tutors]
+      summary: Get current tutor's profile
+      responses:
+        "200":
+          description: Tutor profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorProfile"
+    post:
+      operationId: createTutorProfile
+      tags: [tutors]
+      summary: Create tutor profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTutorProfileRequest"
+      responses:
+        "201":
+          description: Profile created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorProfile"
+    put:
+      operationId: updateTutorProfile
+      tags: [tutors]
+      summary: Update tutor profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTutorProfileRequest"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorProfile"
+
+  /tutors/{id}:
+    get:
+      operationId: getTutorById
+      tags: [tutors]
+      summary: Get tutor by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Tutor profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorProfile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tutors/{id}/save:
+    post:
+      operationId: saveTutor
+      tags: [tutors]
+      summary: Save/unsave a tutor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Save toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /tutors/saved:
+    get:
+      operationId: getSavedTutors
+      tags: [tutors]
+      summary: Get saved tutors
+      responses:
+        "200":
+          description: List of saved tutors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TutorProfile"
+
+  /recommendations:
+    get:
+      operationId: getRecommendations
+      tags: [recommendations]
+      summary: Get recommended tutors
+      parameters:
+        - name: subject
+          in: query
+          schema:
+            type: string
+        - name: location
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 6
+      responses:
+        "200":
+          description: Recommended tutors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecommendedTutor"
+
+  /requests:
+    get:
+      operationId: getRequests
+      tags: [requests]
+      summary: Get requests (tutor sees received, parent sees sent)
+      responses:
+        "200":
+          description: List of requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TutorRequest"
+    post:
+      operationId: createRequest
+      tags: [requests]
+      summary: Send a tutor request (parent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRequestBody"
+      responses:
+        "201":
+          description: Request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorRequest"
+
+  /requests/{id}/status:
+    put:
+      operationId: updateRequestStatus
+      tags: [requests]
+      summary: Accept or reject a request (tutor)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRequestStatusBody"
+      responses:
+        "200":
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorRequest"
+
+  /reviews:
+    get:
+      operationId: getReviewsForTutor
+      tags: [reviews]
+      summary: Get reviews for a tutor
+      parameters:
+        - name: tutorId
+          in: query
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Reviews list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Submit a review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /messages/{conversationId}:
+    get:
+      operationId: getMessages
+      tags: [messages]
+      summary: Get messages in a conversation
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+
+  /messages:
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /conversations:
+    get:
+      operationId: getConversations
+      tags: [messages]
+      summary: Get all conversations for current user
+      responses:
+        "200":
+          description: Conversations list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard statistics
+      responses:
+        "200":
+          description: Platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/tutors:
+    get:
+      operationId: getAdminTutors
+      tags: [admin]
+      summary: Get all tutors (admin view)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - name: page
+          in: query
+          schema:
+            type: number
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 20
+      responses:
+        "200":
+          description: Tutors list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTutorListResponse"
+
+  /admin/tutors/{id}/verify:
+    put:
+      operationId: verifyTutor
+      tags: [admin]
+      summary: Approve or reject tutor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyTutorBody"
+      responses:
+        "200":
+          description: Verification updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorProfile"
+
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: Get all users (admin view)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [parent, tutor, admin]
+        - name: page
+          in: query
+          schema:
+            type: number
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 20
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserListResponse"
+
+  /admin/reviews:
+    get:
+      operationId: getAdminReviews
+      tags: [admin]
+      summary: Get all reviews (admin view)
+      responses:
+        "200":
+          description: Reviews list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +612,464 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required: [error]
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        success:
+          type: boolean
+      required: [message]
+
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [parent, tutor]
+        phone:
+          type: string
+        location:
+          type: string
+      required: [name, email, password, role]
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required: [email, password]
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required: [token, user]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [parent, tutor, admin]
+        phone:
+          type: string
+        location:
+          type: string
+        avatarUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, email, role]
+
+    Subject:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        icon:
+          type: string
+        tutorCount:
+          type: number
+      required: [id, name]
+
+    CreateSubjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        icon:
+          type: string
+      required: [name]
+
+    TutorProfile:
+      type: object
+      properties:
+        id:
+          type: number
+        userId:
+          type: number
+        name:
+          type: string
+        email:
+          type: string
+        avatarUrl:
+          type: string
+        bio:
+          type: string
+        qualification:
+          type: string
+        experience:
+          type: number
+        location:
+          type: string
+        teachingMode:
+          type: string
+          enum: [online, home, both]
+        hourlyRate:
+          type: number
+        rating:
+          type: number
+        reviewCount:
+          type: number
+        subjects:
+          type: array
+          items:
+            type: string
+        classLevels:
+          type: array
+          items:
+            type: string
+        demoVideoUrl:
+          type: string
+        verificationStatus:
+          type: string
+          enum: [pending, approved, rejected]
+        isAvailable:
+          type: boolean
+        responseRate:
+          type: number
+        profileViews:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, name, email, verificationStatus]
+
+    CreateTutorProfileRequest:
+      type: object
+      properties:
+        bio:
+          type: string
+        qualification:
+          type: string
+        experience:
+          type: number
+        location:
+          type: string
+        teachingMode:
+          type: string
+          enum: [online, home, both]
+        hourlyRate:
+          type: number
+        subjects:
+          type: array
+          items:
+            type: string
+        classLevels:
+          type: array
+          items:
+            type: string
+        demoVideoUrl:
+          type: string
+        isAvailable:
+          type: boolean
+      required: [qualification, experience, location, teachingMode, subjects]
+
+    UpdateTutorProfileRequest:
+      type: object
+      properties:
+        bio:
+          type: string
+        qualification:
+          type: string
+        experience:
+          type: number
+        location:
+          type: string
+        teachingMode:
+          type: string
+          enum: [online, home, both]
+        hourlyRate:
+          type: number
+        subjects:
+          type: array
+          items:
+            type: string
+        classLevels:
+          type: array
+          items:
+            type: string
+        demoVideoUrl:
+          type: string
+        isAvailable:
+          type: boolean
+
+    TutorListResponse:
+      type: object
+      properties:
+        tutors:
+          type: array
+          items:
+            $ref: "#/components/schemas/TutorProfile"
+        total:
+          type: number
+        page:
+          type: number
+        totalPages:
+          type: number
+      required: [tutors, total, page, totalPages]
+
+    RecommendedTutor:
+      type: object
+      properties:
+        tutor:
+          $ref: "#/components/schemas/TutorProfile"
+        badge:
+          type: string
+          enum: [best_match, nearby, top_rated, highly_experienced, quick_responder]
+        matchScore:
+          type: number
+      required: [tutor, badge, matchScore]
+
+    TutorRequest:
+      type: object
+      properties:
+        id:
+          type: number
+        parentId:
+          type: number
+        tutorId:
+          type: number
+        parentName:
+          type: string
+        tutorName:
+          type: string
+        tutorAvatarUrl:
+          type: string
+        parentAvatarUrl:
+          type: string
+        subject:
+          type: string
+        classLevel:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, rejected, completed]
+        scheduledDate:
+          type: string
+        budget:
+          type: number
+        teachingMode:
+          type: string
+          enum: [online, home]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, parentId, tutorId, subject, status, createdAt]
+
+    CreateRequestBody:
+      type: object
+      properties:
+        tutorId:
+          type: number
+        subject:
+          type: string
+        classLevel:
+          type: string
+        message:
+          type: string
+        scheduledDate:
+          type: string
+        budget:
+          type: number
+        teachingMode:
+          type: string
+          enum: [online, home]
+      required: [tutorId, subject]
+
+    UpdateRequestStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [accepted, rejected, completed]
+      required: [status]
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: number
+        tutorId:
+          type: number
+        parentId:
+          type: number
+        parentName:
+          type: string
+        parentAvatarUrl:
+          type: string
+        rating:
+          type: number
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, tutorId, parentId, rating, createdAt]
+
+    CreateReviewBody:
+      type: object
+      properties:
+        tutorId:
+          type: number
+        rating:
+          type: number
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+      required: [tutorId, rating]
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: number
+        conversationId:
+          type: number
+        senderId:
+          type: number
+        senderName:
+          type: string
+        senderAvatarUrl:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, conversationId, senderId, content, createdAt]
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: number
+        requestId:
+          type: number
+        participantId:
+          type: number
+        participantName:
+          type: string
+        participantAvatarUrl:
+          type: string
+        lastMessage:
+          type: string
+        lastMessageAt:
+          type: string
+          format: date-time
+        unreadCount:
+          type: number
+      required: [id, participantId, participantName]
+
+    SendMessageBody:
+      type: object
+      properties:
+        conversationId:
+          type: number
+        content:
+          type: string
+      required: [conversationId, content]
+
+    AdminStats:
+      type: object
+      properties:
+        totalTutors:
+          type: number
+        totalParents:
+          type: number
+        totalRequests:
+          type: number
+        pendingVerifications:
+          type: number
+        totalReviews:
+          type: number
+        activeConversations:
+          type: number
+        approvedTutors:
+          type: number
+        completedRequests:
+          type: number
+      required: [totalTutors, totalParents, totalRequests, pendingVerifications]
+
+    AdminTutorListResponse:
+      type: object
+      properties:
+        tutors:
+          type: array
+          items:
+            $ref: "#/components/schemas/TutorProfile"
+        total:
+          type: number
+        page:
+          type: number
+        totalPages:
+          type: number
+      required: [tutors, total, page, totalPages]
+
+    AdminUserListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total:
+          type: number
+        page:
+          type: number
+        totalPages:
+          type: number
+      required: [users, total, page, totalPages]
+
+    VerifyTutorBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+      required: [status]

@@ -1,0 +1,25 @@
+packages:
+  "framer-motion": "For page transitions, scroll animations, and interactive elements"
+  "react-hook-form": "For robust form state management"
+  "@hookform/resolvers": "For Zod validation integration with forms"
+  "date-fns": "For readable date formatting in reviews and messages"
+  "lucide-react": "For UI icons across the application"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to merge tailwind classes safely"
+  "recharts": "For the admin dashboard analytics"
+
+images:
+  - path: "artifacts/tutorconnect/public/images/hero-bg.png"
+    description: "Abstract soft gradient background with glowing blue and green educational geometric shapes, very soft, modern, 3d glassmorphism style, extremely high quality, light mode"
+    aspect_ratio: "16:9"
+  - path: "artifacts/tutorconnect/public/images/auth-bg.png"
+    description: "Abstract wavy lines in deep teal and cyan, elegant modern minimal background for authentication page"
+    aspect_ratio: "3:4"
+  - path: "artifacts/tutorconnect/public/images/logo-mark.png"
+    description: "A minimal modern logo icon combining a graduation cap and a connection node, solid vibrant blue and green gradient, isolated on transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - Expects auth token to be stored in localStorage as 'authToken'
+  - Generated React Query hooks are imported from @workspace/api-client-react
+  - Routing handles role-based dashboards under /dashboard/:role
